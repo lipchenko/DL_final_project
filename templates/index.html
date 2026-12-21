@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Упрощение музейных текстов (AI)</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 800px; margin: 40px auto; padding: 20px; background: #f4f7f6; color: #333; }
+        h1 { color: #2c3e50; text-align: center; }
+        .container { background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        textarea { width: 100%; height: 150px; padding: 15px; margin-bottom: 15px; border: 1px solid #ddd; border-radius: 5px; font-size: 16px; resize: vertical; box-sizing: border-box; }
+        button { width: 100%; padding: 15px; background: #3498db; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 18px; font-weight: bold; transition: background 0.3s; }
+        button:hover { background: #2980b9; }
+        button:disabled { background: #95a5a6; cursor: not-allowed; }
+        #result { margin-top: 25px; padding: 20px; background: #e8f4f8; border-left: 5px solid #3498db; border-radius: 5px; display: none; line-height: 1.6; }
+        .error { color: #e74c3c; background: #fadbd8; border-left-color: #e74c3c; }
+        .loading { color: #7f8c8d; font-style: italic; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Музейный Гид (AI)</h1>
+        <p style="text-align: center; color: #7f8c8d;">Вставьте сложный музейный текст.</p>
+        
+        <textarea id="inputText" placeholder="Например: Археологические изыскания свидетельствуют о полихромной росписи..."></textarea>
+        <button onclick="simplify()" id="btn">Упростить текст</button>
+        
+        <div id="result"></div>
+    </div>
+
+    <script>
+        async function simplify() {
+            const text = document.getElementById('inputText').value;
+            const resultDiv = document.getElementById('result');
+            const btn = document.getElementById('btn');
+
+            if (!text.trim()) {
+                alert('Пожалуйста, введите текст!');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerText = 'Анализ...';
+            resultDiv.style.display = 'block';
+            resultDiv.className = '';
+            resultDiv.innerHTML = '<span class="loading">Переводим...</span>';
+
+            try {
+                const response = await fetch('/api/simplify', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: text })
+                });
+
+                const data = await response.json();
+
+                if (data.error) {
+                    resultDiv.className = 'error';
+                    resultDiv.innerHTML = `<strong>Ошибка:</strong> ${data.error}`;
+                } else {
+                    resultDiv.innerHTML = `<strong>Упрощённый текст:</strong><br><br>${data.simplified_text}`;
+                }
+            } catch (error) {
+                resultDiv.className = 'error';
+                resultDiv.innerHTML = `<strong>Ошибка соединения с сервером.</strong>`;
+            } finally {
+                btn.disabled = false;
+                btn.innerText = 'Упростить текст';
+            }
+        }
+    </script>
+</body>
+</html>
